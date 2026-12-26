@@ -1,0 +1,5 @@
+# foto-desenho do motorista: gerada no computador de cada jogador, nao entra no repositorio
+mods/rr_game/textures/rr_motorista.png
+__pycache__/
+*.pyc
+*.bak

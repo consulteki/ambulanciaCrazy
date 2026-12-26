@@ -88,6 +88,7 @@ end
 local function begin_round(player, g, r, first)
 	if first then
 		g.s = P.new_state()
+		g.sirene_auto = false     -- a sirene liga sozinha ao pegar a 1a equipe medica de cada partida
 		if r > 1 then P.start_round(g.s, r) end   -- depuracao: rr_rodada
 		local sz = tonumber(minetest.settings:get("rr_startz"))   -- depuracao: comecar mais a frente
 		if sz then
@@ -466,7 +467,12 @@ local function handle_events(player, g, evs)
 				if obj:get_pos() then sparks(obj:get_pos(), 40, "rr_luz_azul.png"); obj:remove() end
 				g.pk[e.id] = nil
 			end
-			set_msg(g, string.format("%s A BORDO!  +%d", e.kind == "team" and "EQUIPE MEDICA" or "PACIENTE", e.pts), 2.5, 0x60FFA0)
+			local extra = ""
+			if e.kind == "team" and not g.sirene_auto then
+				g.sirene_auto = true
+				if not g.siren then set_siren(player, g, true); extra = "  -  SIRENE LIGADA" end
+			end
+			set_msg(g, string.format("%s A BORDO!  +%d%s", e.kind == "team" and "EQUIPE MEDICA" or "PACIENTE", e.pts, extra), 2.5, 0x60FFA0)
 		elseif e.t == "missed" then
 			set_msg(g, e.kind == "team" and "PERDEU A EQUIPE MEDICA!" or "PERDEU O PACIENTE!", 2.5, 0xFF6040)
 		elseif e.t == "delivered" then
@@ -525,7 +531,7 @@ local function update_hud(player, g, dtime)
 	else
 		player:hud_change(g.hud_msg, "text", "")
 	end
-	local sub = g.siren and "[SIRENE LIGADA - tecla S desliga]" or "[tecla S liga a sirene]"
+	local sub = g.siren and "[SIRENE LIGADA - tecla Aux1 desliga]" or "[tecla Aux1 liga a sirene]"
 	if g.auto then sub = sub .. "   [piloto automatico: /piloto para desligar]" end
 	if s.mud then sub = "LAMA! o carro anda devagar" end
 	player:hud_change(g.hud_sub, "text", sub)
@@ -734,7 +740,7 @@ minetest.register_chatcommand("ranking", {
 })
 
 minetest.register_chatcommand("sirene", {
-	description = "Liga/desliga a sirene (tambem: tecla S)",
+	description = "Liga/desliga a sirene (tambem: tecla Aux1)",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
 		if not (player and g) then return false end

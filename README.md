@@ -20,8 +20,9 @@ voce perder as 3 vidas. No fim aparece o **ranking Top 10** (quem foi mais longe
 
 ## Como jogar
 - Setas ou WASD: acelerar e desviar. Pule (barra de espaco) nas rampas para saltar fossos.
-- **Sirene**: tecla *Aux1* (padrao do Luanti: `E`; os textos na tela dizem "tecla S" porque o
-  autor remapeou Aux1 para S - ajuste em Configuracoes > Controles). Sirene ligada = pontos x1,5.
+- **Sirene**: liga sozinha quando voce pega a primeira equipe medica da partida. Depois, a tecla
+  *Aux1* (padrao do Luanti: `E`; ajuste em Configuracoes > Controles) liga/desliga. Sirene ligada =
+  pontos x1,5.
 - Bater em obstaculo, carro, pedestre ou animal custa uma vida; cair em fosso tambem.
 - Comandos: `/sirene`, `/musica`, `/ranking`, `/reiniciar`, `/fim`, `/piloto` (piloto automatico).
 

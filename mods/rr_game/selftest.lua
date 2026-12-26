@@ -178,7 +178,36 @@ local function test_world(done)
 			local i = 0
 			local function nxt()
 				i = i + 1
-				if i > #seq then return done() end
+				if i > #seq then
+					-- troca interrompida: mapa misturado entre rodada 2 e a atual, marca "em andamento"
+					local cur = P.round
+					local _, other = P.make_round(cur == 2 and 3 or 2)
+					local n = 0
+					for z, col in pairs(other) do
+						for key, name in pairs(col) do
+							local x, y = P.unkey(key)
+							minetest.swap_node({ x = x, y = y, z = z }, { name = name or "air" })
+							n = n + 1
+						end
+					end
+					for z, col in pairs(P.dyn) do
+						for key in pairs(col) do
+							if (z + key) % 3 == 0 then
+								local x, y = P.unkey(key)
+								minetest.swap_node({ x = x, y = y, z = z }, { name = "air" })
+							end
+						end
+					end
+					log(string.format("interrupcao simulada: %d nos de outra rodada colocados no mapa", n))
+					local before = verify(nil, "mapa corrompido")
+					M.write_stamp(cur == 2 and 3 or 2, cur)
+					M.repair(cur == 2 and 3 or 2, cur, function()
+						local after = verify(seen, "apos o conserto")
+						log(before > 0 and after == 0 and "conserto de troca interrompida: OK" or "conserto de troca interrompida: FALHOU")
+						done()
+					end)
+					return
+				end
 				local r, t1 = seq[i], os.clock()
 				M.goto_round(r, function()
 					log(string.format("troca para a rodada %d em %.2fs", r, os.clock() - t1))
@@ -189,6 +218,56 @@ local function test_world(done)
 			end
 			nxt()
 		end)
+end
+
+-- diagnostico: confere um mundo ja jogado (copia da pasta do mundo) contra a rodada da marca
+if minetest.settings:get_bool("rr_verify_mundo") then
+	log(string.format("verificando mundo salvo: versao %d, marca na rodada %d", P.VERSION, P.round))
+	minetest.after(0.5, function()
+		minetest.emerge_area({ x = -64, y = -4, z = P.Z_MIN - 2 }, { x = 34, y = 24, z = P.Z_MAX + 2 },
+			function(_, _, remaining)
+				if remaining > 0 then return end
+				local others = {}
+				for r = 1, 8 do local _, d = P.make_round(r); others[r] = d end
+				local n, kinds, samples, rounds = 0, {}, {}, {}
+				local function eff(dyn, x, y, z)
+					local d = dyn[z] and dyn[z][P.key(x, y)]
+					if d ~= nil then return d or "air" end
+					return (P.base[z] and P.base[z][P.key(x, y)]) or "air"
+				end
+				local function check(x, y, z)
+					local want = P.node_at(x, y, z) or "air"
+					local got = minetest.get_node({ x = x, y = y, z = z }).name
+					n = n + 1
+					if got ~= want then
+						local kind = (got == "air") and "faltando" or (want == "air" and "sobrando" or "trocado")
+						local ph = P.phase_of(z)
+						local k = kind .. " fase " .. tostring(ph)
+						kinds[k] = (kinds[k] or 0) + 1
+						local m = {}
+						for r = 1, 8 do if eff(others[r], x, y, z) == got then m[#m+1] = r end end
+						local mk = table.concat(m, ",")
+						rounds[mk] = (rounds[mk] or 0) + 1
+						if #samples < 8 and kind ~= "trocado" then samples[#samples+1] = string.format("(%d,%d,%d) esperado %s, achou %s", x, y, z, want, got) end
+					end
+				end
+				local seen = {}
+				local function scan(col_by_z)
+					for z, col in pairs(col_by_z) do for key in pairs(col) do
+						local x, y = P.unkey(key); local id = x .. "," .. y .. "," .. z
+						if not seen[id] then seen[id] = true; check(x, y, z) end
+					end end
+				end
+				scan(P.base)
+				for r = 1, 8 do scan(others[r]) end
+				log(string.format("mundo salvo: %d nos conferidos", n))
+				for k, c in pairs(kinds) do log(string.format("   %s: %d", k, c)) end
+				for k, c in pairs(rounds) do log(string.format("   igual as rodadas [%s]: %d", k, c)) end
+				for _, s in ipairs(samples) do log("   " .. s) end
+				minetest.request_shutdown("verificacao")
+			end)
+	end)
+	return
 end
 
 log(string.format("versao do cenario %d, mundo na rodada %d", P.VERSION, P.round))

@@ -7,7 +7,7 @@
 local P = {}
 
 -- aumente quando mudar o cenario fixo (o launcher apaga o mapa salvo se a versao mudar)
-P.VERSION = 5
+P.VERSION = 6
 
 P.PHASES = {
 	{ key = "cidade",    name = "FASE 1: CIDADE",             sub = "ruas vazias",     z0 = 0,    z1 = 520 },

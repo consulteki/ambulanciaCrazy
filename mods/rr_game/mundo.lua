@@ -60,10 +60,16 @@ local function read_stamp()
 	return t
 end
 
-local function write_stamp()
+-- sem argumentos: mapa limpo na rodada atual. Com (de, para): troca em andamento;
+-- se o jogo for fechado no meio, o proximo inicio refaz o trecho (ver M.repair)
+local function write_stamp(from, to)
 	local f = io.open(M.STAMP, "w")
 	if f then
-		f:write("versao=", P.VERSION, "\nrodada=", P.round, "\n")
+		if from then
+			f:write("versao=", P.VERSION, "\nrodada=", from, "\ndestino=", to, "\n")
+		else
+			f:write("versao=", P.VERSION, "\nrodada=", P.round, "\n")
+		end
 		f:close()
 	end
 end
@@ -75,6 +81,10 @@ if not stamp then
 elseif stamp.versao ~= P.VERSION then
 	minetest.log("warning", "[rr_game] mapa salvo e de uma versao antiga do cenario: "
 		.. "apague map.sqlite do mundo (o jogar.sh faz isso sozinho)")
+elseif stamp.destino and stamp.rodada then
+	-- a troca de rodada foi interrompida: o mapa esta metade em cada rodada
+	M.repair_from, M.repair_to = stamp.rodada, stamp.destino
+	P.set_round(stamp.destino)
 elseif stamp.rodada and stamp.rodada ~= P.round then
 	P.set_round(stamp.rodada)           -- o mapa salvo ainda esta na rodada em que parou
 end
@@ -147,8 +157,8 @@ end
 -- leva o mundo para a rodada r; cb() quando o mapa estiver pronto
 function M.goto_round(r, cb)
 	cb = cb or function() end
+	if M.busy then M.queued = { r = r, cb = cb }; return end
 	if P.round == r then return cb() end
-	if M.busy then return end
 	M.busy = true
 
 	local old_dyn = P.dyn
@@ -159,11 +169,16 @@ function M.goto_round(r, cb)
 	local function finish()
 		if finished then return end
 		finished = true
+		local from = P.round
 		P.round, P.level, P.dyn = r, new_level, new_dyn
+		write_stamp(from, r)            -- marca "em andamento" ate o mapa ficar pronto
 		apply(changes, function()
 			write_stamp()
 			M.busy = false
 			cb()
+			local q = M.queued
+			M.queued = nil
+			if q then M.goto_round(q.r, q.cb) end
 		end)
 	end
 
@@ -177,6 +192,51 @@ function M.goto_round(r, cb)
 	minetest.emerge_area({ x = x0, y = y0, z = z0 }, { x = x1, y = y1, z = z1 },
 		function(_, _, remaining) if remaining == 0 then finish() end end)
 	minetest.after(20, finish)    -- seguranca
+end
+
+-- refaz tudo que as rodadas from/to tocam para o que a rodada atual (P.dyn) manda.
+-- Usado quando uma troca foi interrompida e o mapa ficou misturado.
+function M.repair(from, to, cb)
+	cb = cb or function() end
+	M.busy = true
+	local _, old_dyn = P.make_round(from)
+	local changes, seen = {}, {}
+	local function add(dyn)
+		for z, col in pairs(dyn) do
+			for key in pairs(col) do
+				local id = z .. ":" .. key
+				if not seen[id] then
+					seen[id] = true
+					local x, y = P.unkey(key)
+					changes[#changes+1] = { x, y, z, P.node_at(x, y, z) or false }
+				end
+			end
+		end
+	end
+	add(old_dyn)
+	add(P.dyn)
+	minetest.log("action", string.format("[rr_game] troca %d->%d interrompida: refazendo %d nos", from, to, #changes))
+	local done = false
+	local function go()
+		if done then return end
+		done = true
+		apply(changes, function()
+			write_stamp()
+			M.busy = false
+			cb()
+			local q = M.queued
+			M.queued = nil
+			if q then M.goto_round(q.r, q.cb) end
+		end)
+	end
+	minetest.emerge_area({ x = -64, y = -4, z = P.Z_MIN - 2 }, { x = 34, y = 24, z = P.Z_MAX + 2 },
+		function(_, _, remaining) if remaining == 0 then go() end end)
+	minetest.after(60, go)
+end
+
+if M.repair_from then
+	M.busy = true                       -- jogadores esperam o conserto terminar
+	minetest.after(0, function() M.repair(M.repair_from, M.repair_to) end)
 end
 
 M.diff = diff

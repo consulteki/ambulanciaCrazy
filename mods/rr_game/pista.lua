@@ -10,12 +10,12 @@ local P = {}
 P.VERSION = 6
 
 P.PHASES = {
-	{ key = "cidade",    name = "FASE 1: CIDADE",             sub = "ruas vazias",     z0 = 0,    z1 = 520 },
-	{ key = "litoral",   name = "FASE 2: ZONA LITORANEA",     sub = "beira-mar",       z0 = 520,  z1 = 1060 },
-	{ key = "comercio",  name = "FASE 3: CENTRO COMERCIAL",   sub = "transito intenso", z0 = 1060, z1 = 1600 },
-	{ key = "periferia", name = "FASE 4: PERIFERIA",          sub = "estrada de chao", z0 = 1600, z1 = 2140 },
-	{ key = "fazenda",   name = "FASE 5: FAZENDA",            sub = "tratores e bichos na estrada",
-	  z0 = 2140, z1 = 2680, dest = "Aldeia" },
+	{ key = "cidade",    name = "PHASE 1: CITY",             sub = "empty streets",     z0 = 0,    z1 = 520 },
+	{ key = "litoral",   name = "PHASE 2: COASTAL AREA",     sub = "seaside",       z0 = 520,  z1 = 1060 },
+	{ key = "comercio",  name = "PHASE 3: SHOPPING DISTRICT",   sub = "heavy traffic", z0 = 1060, z1 = 1600 },
+	{ key = "periferia", name = "PHASE 4: OUTSKIRTS",          sub = "dirt road", z0 = 1600, z1 = 2140 },
+	{ key = "fazenda",   name = "PHASE 5: FARM",            sub = "tractors and animals on the road",
+	  z0 = 2140, z1 = 2680, dest = "Village" },
 }
 P.LENGTH   = P.PHASES[#P.PHASES].z1
 P.Z_MIN    = -14

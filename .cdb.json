@@ -1,13 +1,18 @@
 {
-	"type": "GAME",
-	"name": "ambulancia_crazy",
-	"title": "Ambulância Crazy",
-	"short_description": "Ambulância em missão de resgate: 5 fases, trânsito, bichos e ranking Top 10.",
-	"tags": ["category_arcade", "singleplayer", "transport", "sound_music"],
-	"content_warnings": [],
-	"license": "MIT",
-	"media_license": "CC-BY-SA-4.0",
-	"dev_state": "BETA",
-	"repo": "https://github.com/consulteki/ambulanciaCrazy",
-	"issue_tracker": "https://github.com/consulteki/ambulanciaCrazy/issues"
+ "type": "GAME",
+ "name": "ambulancia_crazy",
+ "title": "Ambulância Crazy",
+ "short_description": "Ambulance rescue racing: 5 phases, traffic, animals and a Top 10 ranking.",
+ "tags": [
+  "category_arcade",
+  "singleplayer",
+  "transport",
+  "sound_music"
+ ],
+ "content_warnings": [],
+ "license": "MIT",
+ "media_license": "CC-BY-SA-4.0",
+ "dev_state": "BETA",
+ "repo": "https://github.com/consulteki/ambulanciaCrazy",
+ "issue_tracker": "https://github.com/consulteki/ambulanciaCrazy/issues"
 }

@@ -54,11 +54,19 @@ local MOVER_TEX = { carro = { "carro", 4 }, pedestre = { "ped", 4 }, cachorro = 
 	gato = { "gato", 3 }, porco = { "porco", 1 },
 	trator = { "trator", 3 }, colheitadeira = { "colheitadeira", 3 }, boi = { "boi", 3 }, cavalo = { "cavalo", 4 },
 	cobra = { "cobra", 3 }, javali = { "javali", 2 }, ovelha = { "ovelha", 2 }, galinha = { "galinha", 2 } }
-local MOVER_NAME = { carro = "CARRO NA CONTRAMAO", pedestre = "PEDESTRES ATRAVESSANDO", cachorro = "CACHORRO NA PISTA",
-	gato = "GATO NA PISTA", porco = "PORCO NA PISTA",
-	trator = "TRATOR NA CONTRAMAO", colheitadeira = "COLHEITADEIRA NA CONTRAMAO", boi = "BOI NA PISTA",
-	cavalo = "CAVALO NA PISTA", cobra = "COBRA NA PISTA", javali = "JAVALI NA PISTA", ovelha = "OVELHAS NA PISTA",
-	galinha = "GALINHA NA PISTA" }
+local S = minetest.get_translator("rr_game")
+-- traducao no servidor (mensagens de chat, desligamento) no idioma do jogador
+local function TS(who, key, ...)
+	local name = type(who) == "string" and who or who:get_player_name()
+	local info = minetest.get_player_information(name)
+	return minetest.get_translated_string(info and info.lang_code or "", S(key, ...))
+end
+
+local MOVER_NAME = { carro = "ONCOMING CAR", pedestre = "PEDESTRIANS CROSSING", cachorro = "DOG ON THE ROAD",
+	gato = "CAT ON THE ROAD", porco = "PIG ON THE ROAD",
+	trator = "ONCOMING TRACTOR", colheitadeira = "ONCOMING HARVESTER", boi = "OX ON THE ROAD",
+	cavalo = "HORSE ON THE ROAD", cobra = "SNAKE ON THE ROAD", javali = "BOAR ON THE ROAD", ovelha = "SHEEP ON THE ROAD",
+	galinha = "CHICKEN ON THE ROAD" }
 
 ---------------------------------------------------------------------
 -- Jogo por jogador
@@ -106,7 +114,7 @@ local function begin_round(player, g, r, first)
 	g.fim_in = tonumber(minetest.settings:get("rr_fim_em"))   -- depuracao: encerra a partida depois de N s
 	clear_pickups(g)
 	local ph = P.PHASES[g.s.phase]
-	set_msg(g, string.format("RODADA %d  -  %s", g.s.round, ph.name), 5, 0x40E0FF)
+	set_msg(g, S("ROUND @1  -  @2", g.s.round, S(ph.name)), 5, 0x40E0FF)
 	player:set_pos({ x = 0, y = 2, z = g.s.z })
 	if g.obj and g.obj:get_pos() then
 		g.obj:set_pos({ x = 0, y = 0.5, z = g.s.z })
@@ -118,7 +126,7 @@ end
 -- leva o mundo para a rodada r e comeca a jogar
 local function go_round(player, g, r, first)
 	g.mode = "loading"
-	set_msg(g, "PREPARANDO A PISTA...", 60, 0xFFE040)
+	set_msg(g, S("PREPARING THE TRACK..."), 60, 0xFFE040)
 	if g.obj and g.obj:get_pos() then g.obj:set_velocity({ x = 0, y = 0, z = 0 }) end
 	M.goto_round(r, function()
 		if games[player:get_player_name()] ~= g then return end
@@ -162,9 +170,9 @@ local function photo_tex(g) return g.foto and "rr_motorista.png" or "rr_motorist
 
 local function set_driver(player, g, nome, foto, launcher)
 	g.nome = R.clean_name(nome)
-	if g.nome == "" then g.nome = "Motorista" end
+	if g.nome == "" then g.nome = "Driver" end
 	g.foto, g.launcher = foto and true or false, launcher and true or false
-	local label = "Motorista: " .. g.nome
+	local label = S("Driver: @1", g.nome)
 	if g.hud_foto then
 		player:hud_change(g.hud_foto, "text", photo_tex(g))
 		player:hud_change(g.hud_nome, "text", label)
@@ -215,14 +223,14 @@ local function show_name_form(player, g)
 	local fs = table.concat({
 		"formspec_version[6]", "size[9,6.4]", "bgcolor[#08101CF0;true]",
 		"style_type[label;font_size=+3]",
-		"label[0.6,0.8;", minetest.colorize("#FF5050", "RAMPA RUSH"), "  -  Equipe de Resgate]",
+		"label[0.6,0.8;", minetest.colorize("#FF5050", "AMBULÂNCIA CRAZY"), "  -  ", minetest.formspec_escape(S("Rescue Team")), "]",
 		"style_type[label;font_size=+0]",
-		"label[0.6,1.9;Qual é o seu nome, motorista?]",
-		"field[0.6,2.4;7.8,0.9;nome;;Motorista]",
+		"label[0.6,1.9;" .. minetest.formspec_escape(S("What is your name, driver?")) .. "]",
+		"field[0.6,2.4;7.8,0.9;nome;;Driver]",
 		"field_close_on_enter[nome;true]",
-		"button_exit[3,3.7;3,0.9;jogar;Jogar]",
-		"label[0.6,5.1;Para aparecer com a sua foto em desenho,]",
-		"label[0.6,5.6;abra o jogo pelo atalho jogar.sh]",
+		"button_exit[3,3.7;3,0.9;jogar;" .. minetest.formspec_escape(S("Play")) .. "]",
+		"label[0.6,5.1;" .. minetest.formspec_escape(S("To appear with your cartoon photo,")) .. "]",
+		"label[0.6,5.6;" .. minetest.formspec_escape(S("open the game with the jogar.sh shortcut")) .. "]",
 	})
 	minetest.show_formspec(player:get_player_name(), "rr_game:nome", fs)
 end
@@ -238,23 +246,23 @@ local function show_ranking(player, g, list, pos, final)
 	add("image[0.5,0.5;2.3,2.3;" .. photo_tex(g) .. "]")
 	add("style_type[label;font_size=+4]")
 	if final then
-		add("label[3.1,0.9;" .. color("#FF5050", "FIM DE JOGO") .. "]")
+		add("label[3.1,0.9;" .. color("#FF5050", S("GAME OVER")) .. "]")
 	else
-		add("label[3.1,0.9;" .. color("#FFD700", "RANKING") .. "]")
+		add("label[3.1,0.9;" .. color("#FFD700", S("RANKING")) .. "]")
 	end
 	add("style_type[label;font_size=+0]")
-	add("label[3.1,1.7;" .. color("#FFFFFF", "Motorista: " .. g.nome) .. "]")
+	add("label[3.1,1.7;" .. color("#FFFFFF", S("Driver: @1", g.nome)) .. "]")
 	if final then
-		add("label[3.1,2.3;" .. color("#C8D0E0", string.format("%d pontos   -   chegou na Rodada %d, Fase %d",
+		add("label[3.1,2.3;" .. color("#C8D0E0", S("@1 points   -   reached Round @2, Phase @3",
 			final.pts, final.rodada, final.fase)) .. "]")
 	end
 
-	add("label[0.6,3.5;" .. color("#40E0FF", "TOP 10 - quem foi mais longe") .. "]")
+	add("label[0.6,3.5;" .. color("#40E0FF", S("TOP 10 - who went the farthest")) .. "]")
 	local y0 = 4.2
 	add("label[0.6," .. y0 .. ";" .. color("#8090A8", "#") .. "]")
-	add("label[1.5," .. y0 .. ";" .. color("#8090A8", "Motorista") .. "]")
-	add("label[5.6," .. y0 .. ";" .. color("#8090A8", "Pontos") .. "]")
-	add("label[7.6," .. y0 .. ";" .. color("#8090A8", "Chegou em") .. "]")
+	add("label[1.5," .. y0 .. ";" .. color("#8090A8", S("Driver")) .. "]")
+	add("label[5.6," .. y0 .. ";" .. color("#8090A8", S("Points")) .. "]")
+	add("label[7.6," .. y0 .. ";" .. color("#8090A8", S("Reached")) .. "]")
 	for i = 1, R.MAX do
 		local y = y0 + 0.7 + (i - 1) * 0.62
 		local row = list[i]
@@ -264,7 +272,7 @@ local function show_ranking(player, g, list, pos, final)
 			add("label[0.6," .. y .. ";" .. color(c, i .. ".") .. "]")
 			add("label[1.5," .. y .. ";" .. color(c, row.nome) .. "]")
 			add("label[5.6," .. y .. ";" .. color(c, tostring(row.pontos)) .. "]")
-			add("label[7.6," .. y .. ";" .. color(c, string.format("Rodada %d - Fase %d", row.rodada, row.fase)) .. "]")
+			add("label[7.6," .. y .. ";" .. color(c, S("Round @1 - Phase @2", row.rodada, row.fase)) .. "]")
 		else
 			add("label[0.6," .. y .. ";" .. color("#40485A", i .. ".   -") .. "]")
 		end
@@ -273,17 +281,17 @@ local function show_ranking(player, g, list, pos, final)
 	if final then
 		local msg
 		if pos then
-			msg = color("#60FF90", string.format("Parabéns! Você ficou em %dº lugar no Top 10!", pos))
+			msg = color("#60FF90", S("Congratulations! You placed number @1 in the Top 10!", pos))
 		else
 			local need = (R.cutoff() - final.pts)
-			msg = color("#FF9060", string.format("Fora do Top 10. Faltaram %d pontos para entrar.", math.max(1, need)))
+			msg = color("#FF9060", S("Outside the Top 10. You needed @1 more points to get in.", math.max(1, need)))
 		end
 		add("label[0.6,11.8;" .. msg .. "]")
-		add("button_exit[0.5,12.3;3.2,0.9;again;Jogar de novo]")
-		add("button_exit[3.9,12.3;3.2,0.9;novo;Novo motorista]")
-		add("button_exit[7.3,12.3;3.2,0.9;sair;Sair]")
+		add("button_exit[0.5,12.3;3.2,0.9;again;" .. e(S("Play again")) .. "]")
+		add("button_exit[3.9,12.3;3.2,0.9;novo;" .. e(S("New driver")) .. "]")
+		add("button_exit[7.3,12.3;3.2,0.9;sair;" .. e(S("Quit")) .. "]")
 	else
-		add("button_exit[3.9,12.3;3.2,0.9;fechar;Fechar]")
+		add("button_exit[3.9,12.3;3.2,0.9;fechar;" .. e(S("Close")) .. "]")
 	end
 	minetest.show_formspec(player:get_player_name(), "rr_game:ranking", table.concat(t))
 end
@@ -408,13 +416,13 @@ local function set_siren(player, g, on)
 		})
 		if g.music then minetest.sound_fade(g.music, 1.0, MUSIC_GAIN_SIREN) end
 		g.sir_t, g.sir_phase = 0, nil
-		set_msg(g, "SIRENE LIGADA  (pontos x1,5)", 1.5, 0xFF6060)
+		set_msg(g, S("SIREN ON  (points x1.5)"), 1.5, 0xFF6060)
 	else
 		if g.siren_snd then minetest.sound_stop(g.siren_snd); g.siren_snd = nil end
 		if g.music then minetest.sound_fade(g.music, 1.0, MUSIC_GAIN) end
 		if g.obj and g.obj:get_pos() then g.obj:set_properties({ textures = { PAL.off } }) end
 		player:hud_change(g.hud_flash, "text", "rr_vazio.png")
-		set_msg(g, "Sirene desligada", 1.2, 0xDDDDDD)
+		set_msg(g, S("Siren off"), 1.2, 0xDDDDDD)
 	end
 end
 
@@ -448,19 +456,19 @@ local function handle_events(player, g, evs)
 		if e.t == "crash" then
 			sparks(pos, 50)
 			if not s.over and e.why ~= "transito" then
-				set_msg(g, (e.why == "queda") and "CAIU!" or "BATIDA!", 1.6, 0xFF6040)
+				set_msg(g, (e.why == "queda") and S("FELL!") or S("CRASH!"), 1.6, 0xFF6040)
 			end
 		elseif e.t == "mover" then
-			if (g.msg_t or 0) <= 0.3 then set_msg(g, "CUIDADO: " .. MOVER_NAME[e.kind] .. "!", 2, 0xFFC040) end
+			if (g.msg_t or 0) <= 0.3 then set_msg(g, S("WATCH OUT: @1!", S(MOVER_NAME[e.kind])), 2, 0xFFC040) end
 		elseif e.t == "mover_hit" then
 			local obj = g.mv[e.id]
 			if obj then
 				if obj:get_pos() then sparks(obj:get_pos(), 30, "rr_faisca.png"); obj:remove() end
 				g.mv[e.id] = nil
 			end
-			set_msg(g, P.MOVER[e.kind].veiculo and "BATIDA DE FRENTE!" or "OPA! VOCE BATEU!", 2.5, 0xFF6040)
+			set_msg(g, P.MOVER[e.kind].veiculo and S("HEAD-ON CRASH!") or S("OOPS! YOU HIT SOMETHING!"), 2.5, 0xFF6040)
 		elseif e.t == "jump" then
-			set_msg(g, string.format("SALTO! +%d", e.pts), 1.8, 0x60FF80)
+			set_msg(g, S("JUMP! +@1", e.pts), 1.8, 0x60FF80)
 		elseif e.t == "pickup" then
 			local obj = g.pk[e.id]
 			if obj then
@@ -470,27 +478,27 @@ local function handle_events(player, g, evs)
 			local extra = ""
 			if e.kind == "team" and not g.sirene_auto then
 				g.sirene_auto = true
-				if not g.siren then set_siren(player, g, true); extra = "  -  SIRENE LIGADA" end
+				if not g.siren then set_siren(player, g, true); extra = "  -  " .. S("SIREN ON") end
 			end
-			set_msg(g, string.format("%s A BORDO!  +%d%s", e.kind == "team" and "EQUIPE MEDICA" or "PACIENTE", e.pts, extra), 2.5, 0x60FFA0)
+			set_msg(g, S("@1 ON BOARD!  +@2@3", e.kind == "team" and S("MEDICAL TEAM") or S("PATIENT"), e.pts, extra), 2.5, 0x60FFA0)
 		elseif e.t == "missed" then
-			set_msg(g, e.kind == "team" and "PERDEU A EQUIPE MEDICA!" or "PERDEU O PACIENTE!", 2.5, 0xFF6040)
+			set_msg(g, e.kind == "team" and S("LOST THE MEDICAL TEAM!") or S("LOST THE PATIENT!"), 2.5, 0xFF6040)
 		elseif e.t == "delivered" then
 			sparks(pos, 60, "rr_luz_vermelha.png")
-			if P.PHASES[e.phase].dest == "Aldeia" then
-				set_msg(g, string.format("PACIENTE ENTREGUE AO PAJE DA ALDEIA!  +%d", e.pts), 4, 0x40E0FF)
+			if P.PHASES[e.phase].dest == "Village" then
+				set_msg(g, S("PATIENT DELIVERED TO THE VILLAGE SHAMAN!  +@1", e.pts), 4, 0x40E0FF)
 			else
-				set_msg(g, string.format("PACIENTE ENTREGUE!  +%d", e.pts), 4, 0x40E0FF)
+				set_msg(g, S("PATIENT DELIVERED!  +@1", e.pts), 4, 0x40E0FF)
 			end
 		elseif e.t == "phase" then
 			local ph = P.PHASES[e.phase]
-			set_msg(g, ph.name .. " - " .. ph.sub, 5, 0xFFE040)
+			set_msg(g, S(ph.name) .. " - " .. S(ph.sub), 5, 0xFFE040)
 		elseif e.t == "round_end" then
-			set_msg(g, string.format("RODADA %d COMPLETA!  +%d", e.round, e.pts), 6, 0x40E0FF)
+			set_msg(g, S("ROUND @1 COMPLETE!  +@2", e.round, e.pts), 6, 0x40E0FF)
 			g.next_round_in = 4
 		elseif e.t == "over" then
 			sparks(pos, 50)
-			set_msg(g, "FIM DE JOGO", 8, 0xFF4040)
+			set_msg(g, S("GAME OVER"), 8, 0xFF4040)
 			g.mode = "gameover"
 			record_run(g)
 			g.over_in = 2.5
@@ -508,8 +516,8 @@ local function update_hud(player, g, dtime)
 	local s = g.s
 	local ph = P.PHASES[s.phase]
 
-	player:hud_change(g.hud_info, "text", string.format(
-		"%d km/h     Vidas: %s     Pontos: %d     %s",
+	player:hud_change(g.hud_info, "text", S(
+		"@1 km/h     Lives: @2     Score: @3     @4",
 		math.floor(s.speed * 4), string.rep("*", math.max(0, s.lives)), P.score(s), fmt_time(s.t)))
 
 	local team, patient = false, false
@@ -519,11 +527,11 @@ local function update_hud(player, g, dtime)
 		end
 	end
 	local kind, tz = P.target(L, s)
-	local dest = ph.dest or "Hospital"
-	local what = ({ team = "Equipe medica", patient = "Paciente", hospital = dest })[kind]
-	player:hud_change(g.hud_obj, "text", string.format(
-		"RODADA %d  -  %s     [%s] Equipe medica   [%s] Paciente   [%s] %s     >> %s: %d m",
-		s.round, ph.name, mark(team), mark(patient), mark(s.delivered[s.phase]), dest, what, math.max(0, math.floor(tz - s.z))))
+	local dest = S(ph.dest or "Hospital")
+	local what = ({ team = S("Medical team"), patient = S("Patient"), hospital = dest })[kind]
+	player:hud_change(g.hud_obj, "text", S(
+		"ROUND @1  -  @2     [@3] Medical team   [@4] Patient   [@5] @6     >> @7: @8 m",
+		s.round, S(ph.name), mark(team), mark(patient), mark(s.delivered[s.phase]), dest, what, math.max(0, math.floor(tz - s.z))))
 
 	if g.msg_t and g.msg_t > 0 then
 		player:hud_change(g.hud_msg, "text", g.msg)
@@ -531,9 +539,9 @@ local function update_hud(player, g, dtime)
 	else
 		player:hud_change(g.hud_msg, "text", "")
 	end
-	local sub = g.siren and "[SIRENE LIGADA - tecla Aux1 desliga]" or "[tecla Aux1 liga a sirene]"
-	if g.auto then sub = sub .. "   [piloto automatico: /piloto para desligar]" end
-	if s.mud then sub = "LAMA! o carro anda devagar" end
+	local sub = g.siren and S("[SIREN ON - press Aux1 to turn it off]") or S("[press Aux1 to turn the siren on]")
+	if g.auto then sub = sub .. "   " .. S("[autopilot: /piloto to turn it off]") end
+	if s.mud then sub = S("MUD! the car slows down") end
 	player:hud_change(g.hud_sub, "text", sub)
 	player:set_fov(math.max(72, math.min(100, 68 + s.speed * 0.9)), false, 0.3)
 end
@@ -542,11 +550,11 @@ end
 local function ranking_action(player, g, fields)
 	if fields.sair then
 		if g.launcher then signal_launcher("sair") end
-		minetest.request_shutdown("Até a próxima!", false, 1)
+		minetest.request_shutdown(TS(player, "See you next time!"), false, 1)
 	elseif fields.novo then
 		if g.launcher then
 			signal_launcher("novo")
-			minetest.request_shutdown("Próximo motorista!", false, 1)
+			minetest.request_shutdown(TS(player, "Next driver!"), false, 1)
 		else
 			show_name_form(player, g)
 		end
@@ -690,7 +698,7 @@ minetest.register_on_joinplayer(function(player)
 		-- espera a tela montar antes de abrir o formulario
 		minetest.after(1, function()
 			if games[player:get_player_name()] == g then
-				set_driver(player, g, "Motorista", false, false)
+				set_driver(player, g, "Driver", false, false)
 				show_name_form(player, g)
 			end
 		end)
@@ -710,19 +718,19 @@ minetest.register_on_leaveplayer(function(player)
 end)
 
 minetest.register_chatcommand("reiniciar", {
-	description = "Recomeca do zero (sem registrar a pontuacao)",
+	description = "Restart from scratch (score is not recorded)",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
 		if player and g and g.mode ~= "form" then go_round(player, g, 1, true) end
-		return true, "Corrida reiniciada."
+		return true, TS(name, "Race restarted.")
 	end,
 })
 
 minetest.register_chatcommand("fim", {
-	description = "Encerra a partida e registra a pontuacao no ranking",
+	description = "End the run and record the score in the ranking",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
-		if not (player and g) or g.mode ~= "playing" or g.s.over then return false, "Nao ha partida em andamento." end
+		if not (player and g) or g.mode ~= "playing" or g.s.over then return false, TS(name, "No run in progress.") end
 		g.s.over = true
 		handle_events(player, g, { { t = "over" } })
 		return true
@@ -730,7 +738,7 @@ minetest.register_chatcommand("fim", {
 })
 
 minetest.register_chatcommand("ranking", {
-	description = "Mostra o Top 10",
+	description = "Show the Top 10",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
 		if not (player and g) then return false end
@@ -740,32 +748,32 @@ minetest.register_chatcommand("ranking", {
 })
 
 minetest.register_chatcommand("sirene", {
-	description = "Liga/desliga a sirene (tambem: tecla Aux1)",
+	description = "Toggle the siren (also: Aux1 key)",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
 		if not (player and g) then return false end
 		set_siren(player, g, not g.siren)
-		return true, g.siren and "Sirene ligada." or "Sirene desligada."
+		return true, g.siren and TS(name, "Siren on.") or TS(name, "Siren off.")
 	end,
 })
 
 minetest.register_chatcommand("musica", {
-	description = "Liga/desliga a musica de rock",
+	description = "Toggle the rock music",
 	func = function(name)
 		local player, g = minetest.get_player_by_name(name), games[name]
 		if not (player and g) then return false end
-		if g.music then music_off(g); return true, "Musica desligada." end
-		music_on(player, g); return true, "Musica ligada."
+		if g.music then music_off(g); return true, TS(name, "Music off.") end
+		music_on(player, g); return true, TS(name, "Music on.")
 	end,
 })
 
 minetest.register_chatcommand("piloto", {
-	description = "Liga/desliga o piloto automatico",
+	description = "Toggle the autopilot",
 	func = function(name)
 		local g = games[name]
 		if not g then return false end
 		g.auto = not g.auto
-		return true, g.auto and "Piloto automatico ligado." or "Piloto automatico desligado."
+		return true, g.auto and TS(name, "Autopilot on.") or TS(name, "Autopilot off.")
 	end,
 })
 

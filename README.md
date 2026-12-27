@@ -1,49 +1,72 @@
-# Rampa Rush - Ambulancia Crazy
+# Ambulância Crazy
 
-Jogo para o [Luanti](https://www.luanti.org/) (5.x): voce dirige uma **ambulancia** numa pista
-de corrida em missao de resgate. Em cada fase pegue a **equipe medica**, depois o **paciente**
-e leve ate o **destino** (hospital; na ultima fase, a aldeia do paje), desviando de obstaculos,
-saltando rampas e driblando o transito.
+Rescue-mission arcade racing for [Luanti](https://www.luanti.org/) (5.x). You drive an
+**ambulance** along an endless road: in every phase pick up the **medical team**, then the
+**patient**, and take them to the **destination** (a hospital; in the last phase, the village
+shaman's hut), dodging obstacles, jumping ramps and weaving through traffic.
 
-## As 5 fases
-1. **Cidade** - ruas mais vazias.
-2. **Zona litoranea** - beira-mar, barracas na pista.
-3. **Centro comercial** - transito intenso: carros na contramao, faixas de pedestres e animais
-   (cachorro, gato, porco) atravessando.
-4. **Periferia** - estrada de chao com lama, pedras e barris.
-5. **Fazenda** - fardos e caixotes, tratores e colheitadeiras na contramao, e bois, cavalos,
-   cobras, javalis, ovelhas e galinhas atravessando. A fase termina na **aldeia indigena**,
-   com a oca do paje.
+*Português: veja a seção [Português](#português) no fim deste arquivo.*
 
-O jogo **nao acaba**: depois da fase 5 ele volta para a fase 1, mais dificil a cada rodada, ate
-voce perder as 3 vidas. No fim aparece o **ranking Top 10** (quem foi mais longe / mais pontos).
+## The 5 phases
+1. **City** - quiet streets.
+2. **Coastal area** - seaside, stalls on the road.
+3. **Shopping district** - heavy traffic: oncoming cars, pedestrian crossings and animals
+   (dog, cat, pig) crossing the road.
+4. **Outskirts** - dirt road with mud, rocks and barrels.
+5. **Farm** - hay bales and crates, oncoming tractors and combine harvesters, and oxen,
+   horses, snakes, boars, sheep and chickens crossing. The phase ends at an **indigenous
+   village**, at the shaman's hut.
 
-## Como jogar
-- Setas ou WASD: acelerar e desviar. Pule (barra de espaco) nas rampas para saltar fossos.
-- **Sirene**: liga sozinha quando voce pega a primeira equipe medica da partida. Depois, a tecla
-  *Aux1* (padrao do Luanti: `E`; ajuste em Configuracoes > Controles) liga/desliga. Sirene ligada =
-  pontos x1,5.
-- Bater em obstaculo, carro, pedestre ou animal custa uma vida; cair em fosso tambem.
-- Comandos: `/sirene`, `/musica`, `/ranking`, `/reiniciar`, `/fim`, `/piloto` (piloto automatico).
+The game **never ends**: after phase 5 it goes back to phase 1, harder every round, until you
+lose all 3 lives. At the end you see the **Top 10 ranking** (who went the farthest).
 
-## Instalar
-Copie esta pasta para `~/.minetest/games/rampa_rush` (Linux; em outros sistemas, a pasta `games`
-do Luanti). Crie um mundo escolhendo o jogo **Rampa Rush** (mapgen `singlenode`).
-Na primeira vez o jogo pergunta o nome do motorista.
+## How to play
+- Arrow keys or WASD: accelerate and steer. Jump (space bar) on ramps to clear pits.
+- **Siren**: turns on by itself when you pick up the first medical team of a run. After that
+  the *Aux1* key (Luanti default: `E`; change it in Settings > Controls) toggles it. Siren on =
+  points x1.5.
+- Hitting an obstacle, car, pedestrian or animal costs a life; so does falling into a pit.
+- Chat commands: `/sirene`, `/musica`, `/ranking`, `/reiniciar`, `/fim`, `/piloto` (autopilot).
 
-## Launcher opcional (Linux) - pasta `tools/`
-`tools/jogar.sh` abre uma janela onde o jogador digita o nome e tira uma **foto com a webcam**,
-que vira um **desenho** exibido no canto direito da tela. A foto original nunca e gravada;
-so o desenho 200x200. Precisa de Python 3, Tk, Pillow e ffmpeg. Sem o launcher o jogo funciona
-normalmente, com um avatar padrao.
+## Install
+Install it from the Luanti content browser (ContentDB), or copy this folder to
+`~/.minetest/games/ambulancia_crazy` (Linux; on other systems, the `games` folder of Luanti).
+Create a world choosing the game **Ambulância Crazy** (mapgen `singlenode`).
+The first time, the game asks for the driver's name.
 
-## Desenvolvimento
-- `mods/rr_game/pista.lua`: logica pura (fases, geracao, fisica arcade, piloto automatico).
-- `mods/rr_game/selftest.lua`: com `rr_selftest = true` num servidor de teste, o piloto
-  automatico percorre as rodadas e confere mapa, ranking e trocas de rodada:
-  `luanti --server --world /tmp/w --gameid rampa_rush --config teste.conf` (com `rr_selftest = true`).
-- `tools/modelos_*.py` e `tools/texturas_*.py` geram os modelos .obj e as texturas (sem Blender).
-- Aumente `P.VERSION` em `pista.lua` quando mudar o cenario fixo.
+## Languages
+All in-game text is in English and translated through Luanti's translation system
+(`mods/rr_game/locale/`). Portuguese (`pt_BR`) is included. To add a language, copy
+`rr_game.pt_BR.tr` to `rr_game.<language code>.tr` and translate the text after each `=`.
 
-## Licenca
-Codigo: MIT. Midia (texturas, modelos, sons): CC BY-SA 4.0. Veja `LICENSE`.
+## Optional launcher (Linux) - `tools/` folder
+`tools/jogar.sh` opens a window where the player types a name and takes a **webcam photo**,
+which becomes a **cartoon** shown on the right side of the screen. The original photo is never
+saved, only the 200x200 cartoon. Needs Python 3, Tk, Pillow and ffmpeg. Without the launcher
+the game works normally, with a default avatar. (The launcher itself is in Portuguese.)
+
+## Development
+- `mods/rr_game/pista.lua`: pure logic (phases, generation, arcade physics, autopilot).
+- `mods/rr_game/selftest.lua`: with `rr_selftest = true` on a test server, the autopilot plays
+  through the rounds and checks the map, the ranking and the round switches.
+- `tools/modelos_*.py` and `tools/texturas_*.py` generate the .obj models and textures (no Blender).
+- Raise `P.VERSION` in `pista.lua` whenever the fixed scenery changes.
+
+## License
+Code: MIT. Media (textures, models, sounds): CC BY-SA 4.0. See `LICENSE`.
+
+---
+
+## Português
+
+Jogo de corrida arcade de resgate para o Luanti (5.x): você dirige uma **ambulância** numa pista
+sem fim. Em cada fase pegue a **equipe médica**, depois o **paciente**, e leve até o **destino**
+(hospital; na última fase, a oca do pajé), desviando de obstáculos, saltando rampas e driblando
+o trânsito. São 5 fases: cidade, zona litorânea, centro comercial (trânsito intenso), periferia
+(estrada de chão) e fazenda (tratores, colheitadeiras e bichos), que termina na aldeia indígena.
+O jogo nunca acaba: volta à fase 1 mais difícil a cada rodada, até acabarem as 3 vidas, e no fim
+aparece o ranking Top 10.
+
+A sirene liga sozinha ao pegar a primeira equipe médica; a tecla Aux1 liga/desliga.
+Todo o texto do jogo está em inglês e é traduzido pelo sistema do Luanti; o português do Brasil
+(`pt_BR`) já está incluído e aparece automaticamente quando o Luanti está em português.

@@ -45,7 +45,7 @@ function R.add(nome, pontos, rodada, fase)
 	local list = R.load()
 	local rec = { nome = R.clean_name(nome), pontos = math.floor(pontos), rodada = rodada, fase = fase,
 		data = os.date("%d/%m/%Y"), seq = 1e9 }
-	if rec.nome == "" then rec.nome = "Motorista" end
+	if rec.nome == "" then rec.nome = "Driver" end
 	list[#list+1] = rec
 	table.sort(list, function(a, b)
 		if a.pontos ~= b.pontos then return a.pontos > b.pontos end
